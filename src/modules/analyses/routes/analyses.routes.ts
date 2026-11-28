@@ -12,7 +12,11 @@ import {
 const ANALYSIS_AUDIT_FIELDS = {
   type: 'Tipo',
   status: 'Status',
-  date: 'Data',
+  date: 'Data Envio',
+  lab_os_number: 'Nº OS Laboratório',
+  material: 'Material',
+  receipt_date: 'Data Recebimento',
+  completion_date: 'Data Conclusão',
   farm_id: 'Fazenda (ID)',
   order_id: 'Pedido (ID)',
 };
@@ -25,6 +29,32 @@ analysesRouter.get('/', async (req: Request, res: Response) => {
   const repo = getRepository(Analysis);
   const items = await repo.find({ order: { created_at: 'DESC' } });
   return res.json(items);
+});
+
+analysesRouter.put('/bulk/batch-update', ensurePermission('analysis', 'settings'), async (req: Request, res: Response) => {
+  const { ids, status, date, receipt_date, completion_date, lab_os_number, material } = req.body;
+  if (!Array.isArray(ids) || ids.length === 0) {
+    return res.status(400).json({ error: 'IDs das análises são obrigatórios' });
+  }
+  const repo = getRepository(Analysis);
+  const items = await repo.findByIds(ids);
+  for (const item of items) {
+    if (status) item.status = status;
+    if (date) item.date = date;
+    if (receipt_date !== undefined) item.receipt_date = receipt_date;
+    if (completion_date !== undefined) item.completion_date = completion_date;
+    if (lab_os_number !== undefined) item.lab_os_number = lab_os_number;
+    if (material) item.material = material;
+    item.results = {
+      ...(item.results || {}),
+      ...(lab_os_number !== undefined ? { labOsNumber: lab_os_number } : {}),
+      ...(receipt_date !== undefined ? { receiptDate: receipt_date } : {}),
+      ...(completion_date !== undefined ? { completionDate: completion_date } : {}),
+      ...(material ? { material } : {}),
+    };
+    await repo.save(item);
+  }
+  return res.json({ updated: items.length, items });
 });
 
 analysesRouter.post('/', ensurePermission('analysis', 'settings'), async (req: Request, res: Response) => {

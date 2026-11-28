@@ -29,6 +29,18 @@ class Analysis {
   @Column({ nullable: true })
   date: string;
 
+  @Column({ nullable: true })
+  lab_os_number: string;
+
+  @Column({ nullable: true, default: 'Solo' })
+  material: string;
+
+  @Column({ nullable: true })
+  receipt_date: string;
+
+  @Column({ nullable: true })
+  completion_date: string;
+
   @CreateDateColumn()
   created_at: Date;
 
