@@ -21,6 +21,8 @@ export const ORDER_AUDIT_FIELDS: AuditFieldMap = {
   service_group: 'Grupo de Serviço',
   responsible_name: 'Responsável',
   responsible_id: 'Responsável (ID)',
+  version: 'Versão',
+  financial_notes: 'Observação / Justificativa Financeira',
 };
 
 const detectArrayChanges = (
@@ -181,6 +183,7 @@ export const prepareOrderUpdateWithLogs = (
   return {
     payloadToSave: {
       ...cleanUpdateBody,
+      ...(financial_notes !== undefined ? { financial_notes } : {}),
       logs: finalLogs,
     },
     changes: fieldChanges,

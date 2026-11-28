@@ -62,7 +62,7 @@ describe('orderAudit helpers', () => {
     expect(prepared.payloadToSave.logs).toHaveLength(1);
     expect(prepared.payloadToSave.logs[0].action).toBe('Conclusão');
     expect(prepared.payloadToSave.logs[0].details).toContain('Obs: Ajustado por área parcial medida');
-    expect((prepared.payloadToSave as any).financial_notes).toBeUndefined();
+    expect((prepared.payloadToSave as any).financial_notes).toBe('Ajustado por área parcial medida');
   });
 
   it('preserves lifecycle action log from frontend and enforces JWT actor userName', () => {

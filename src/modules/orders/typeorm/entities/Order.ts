@@ -95,6 +95,15 @@ class Order {
   @Column('decimal', { precision: 12, scale: 2, default: 0, nullable: true })
   paid_amount: number;
 
+  @Column({ default: 1 })
+  version: number;
+
+  @Column('jsonb', { nullable: true, default: () => "'[]'" })
+  versions: any;
+
+  @Column({ nullable: true })
+  financial_notes: string;
+
   @CreateDateColumn()
   created_at: Date;
 

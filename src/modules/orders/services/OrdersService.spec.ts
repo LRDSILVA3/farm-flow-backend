@@ -198,6 +198,39 @@ describe('Orders Service', () => {
     ).rejects.toThrow('Depois de aprovado, o pedido não pode ser editado.');
   });
 
+  it('update should allow contract adjustments on approved order when financial_notes or reason is provided, creating a new version snapshot', async () => {
+    const existing: any = {
+      id: 'order-1',
+      status: 'Aprovado',
+      client_id: 'c1',
+      service_name: 'Amostragem',
+      area: 100,
+      value: 10000,
+      version: 1,
+      versions: [],
+    };
+    mockOrdersRepo.findOne.mockResolvedValue(existing);
+
+    const result = await service.update('order-1', {
+      value: 12000,
+      status: 'Concluído',
+      financial_notes: 'Área executada a mais a pedido do produtor',
+    });
+
+    expect(result.version).toBe(2);
+    expect(result.value).toBe(12000);
+    expect(result.status).toBe('Concluído');
+    expect(result.versions).toHaveLength(1);
+    expect(result.versions[0]).toMatchObject({
+      version: 1,
+      value: 10000,
+      area: 100,
+      status: 'Aprovado',
+      reason: 'Área executada a mais a pedido do produtor',
+    });
+    expect(mockOrdersRepo.save).toHaveBeenCalled();
+  });
+
   it('update should throw AppError if order does not exist', async () => {
     mockOrdersRepo.findOne.mockResolvedValue(null);
     await expect(

@@ -96,16 +96,48 @@ export class OrdersService {
         (data.service_group !== undefined && normStr(data.service_group) !== normStr(order.service_group)) ||
         (data.area !== undefined && numDiff(data.area, order.area)) ||
         (data.value !== undefined && numDiff(data.value, order.value)) ||
-        (data.sampling_grid_ha !== undefined && numDiff(data.sampling_grid_ha, order.sampling_grid_ha)) ||
-        (data.depth !== undefined && normStr(data.depth) !== normStr(order.depth)) ||
+        (data.sampling_grid_ha !== undefined && numDiff(data.sampling_grid_ha, (order as any).sampling_grid_ha)) ||
+        (data.depth !== undefined && normStr(data.depth) !== normStr((order as any).depth)) ||
         (data.products_data !== undefined && normArr(data.products_data) !== normArr(order.products_data)) ||
-        (data.plots_data !== undefined && normArr(data.plots_data) !== normArr(order.plots_data));
+        (data.plots_data !== undefined && normArr(data.plots_data) !== normArr((order as any).plots_data));
 
       if (isEditingContract) {
-        throw new AppError(
-          'Depois de aprovado, o pedido não pode ser editado.',
-          400,
-        );
+        const justification =
+          (typeof data.financial_notes === 'string' && data.financial_notes.trim()) ||
+          (typeof (data as any).reason === 'string' && (data as any).reason.trim()) ||
+          (typeof (data as any).justification === 'string' && (data as any).justification.trim()) ||
+          (data.status === 'Concluído' ? 'Ajuste de fechamento operacional' : '');
+
+        if (!justification) {
+          throw new AppError(
+            'Depois de aprovado, o pedido não pode ser editado.',
+            400,
+          );
+        }
+
+        // Armazena a versão anterior no histórico de versões do pedido
+        const prevVersionNumber = Number(order.version || 1);
+        const snapshot = {
+          version: prevVersionNumber,
+          created_at: new Date().toISOString(),
+          value: Number(order.value || 0),
+          area: Number(order.area || 0),
+          status: order.status,
+          service_name: order.service_name,
+          service_group: order.service_group,
+          type: order.type,
+          executed_area: Number(order.executed_area || 0),
+          executed_samples: Number(order.executed_samples || 0),
+          total_samples: Number(order.total_samples || 0),
+          products_data: order.products_data,
+          plots: order.plots,
+          financial_notes: order.financial_notes,
+          reason: justification,
+        };
+
+        const existingVersions = Array.isArray(order.versions) ? order.versions : [];
+        order.versions = [...existingVersions, snapshot];
+        order.version = prevVersionNumber + 1;
       }
     }
 
