@@ -46,7 +46,16 @@ export class OrdersService {
         data.status === 'Em Andamento' ||
         data.status === 'Concluído');
 
-    if (isPending && !isApproving) {
+    const isOrderFormUpdate = Boolean(
+      data.clientId ||
+      (data as any).client_id ||
+      data.farmId ||
+      (data as any).farm_id ||
+      (data as any).serviceName ||
+      data.type
+    );
+
+    if (isPending && !isApproving && !isOrderFormUpdate) {
       // Bloqueia adição de agendamentos em pedidos pendentes de aprovação
       const prevSchedules = Array.isArray(order.schedules) ? order.schedules : [];
       const nextSchedules = Array.isArray(data.schedules) ? data.schedules : null;
