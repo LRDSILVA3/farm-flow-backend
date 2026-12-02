@@ -92,6 +92,32 @@ describe('Orders Service', () => {
     expect(result).toHaveProperty('id', 'order-1');
   });
 
+  it('create should throw AppError if order value is <= 0', async () => {
+    await expect(
+      service.create({
+        client_id: 'client-1',
+        area: 10,
+        value: 0,
+      }),
+    ).rejects.toBeInstanceOf(AppError);
+  });
+
+  it('create should throw AppError if farm_id belongs to a different client', async () => {
+    mockOrdersRepo.findOne.mockResolvedValue({
+      id: 'farm-other',
+      client_id: 'client-2',
+    });
+
+    await expect(
+      service.create({
+        client_id: 'client-1',
+        farm_id: 'farm-other',
+        area: 10,
+        value: 1500,
+      }),
+    ).rejects.toBeInstanceOf(AppError);
+  });
+
   it('update should update existing order fields', async () => {
     const existing = { id: 'order-1', status: 'pending', total_amount: 5000 };
     mockOrdersRepo.findOne.mockResolvedValue(existing);

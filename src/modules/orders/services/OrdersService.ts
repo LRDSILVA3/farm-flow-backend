@@ -1,6 +1,7 @@
-import { getCustomRepository } from 'typeorm';
+import { getCustomRepository, getRepository } from 'typeorm';
 import { OrdersRepository } from '../typeorm/repositories/OrdersRepository';
 import Order from '../typeorm/entities/Order';
+import Farm from '../../farms/typeorm/entities/Farm';
 import AppError from '@shared/errors/AppError';
 
 export class OrdersService {
@@ -17,6 +18,19 @@ export class OrdersService {
     const numArea = Number(data.area || 0);
     if (!isProductOrder && (!numArea || numArea <= 0)) {
       throw new AppError('A área deve ser informada e maior que zero.', 400);
+    }
+
+    const orderValue = Number(data.value ?? (data as any).total_amount ?? 0);
+    if (!orderValue || orderValue <= 0) {
+      throw new AppError('O valor total do pedido deve ser maior que zero.', 400);
+    }
+
+    if (data.farm_id) {
+      const farmRepo = getRepository(Farm);
+      const farm = await farmRepo.findOne({ where: { id: data.farm_id } });
+      if (farm && farm.client_id && farm.client_id !== data.client_id) {
+        throw new AppError('A fazenda selecionada não pertence ao cliente informado.', 400);
+      }
     }
 
     const repo = getCustomRepository(OrdersRepository);
